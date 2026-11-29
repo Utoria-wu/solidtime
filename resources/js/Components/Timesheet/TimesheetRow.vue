@@ -82,7 +82,7 @@ function hasRunningEntry(dayIndex: number): boolean {
     <div data-testid="timesheet_row" class="contents group">
         <!-- Project/Task column -->
         <div
-            class="flex items-center gap-1 border-t border-default-background-separator bg-default-background pr-3 py-2 md:sticky md:left-0 md:z-10"
+            class="flex items-center gap-1 border-t border-default-background-separator bg-card-background pr-3 py-2 md:sticky md:left-0 md:z-10"
             :class="grouped ? 'pl-10' : 'pl-4'">
             <div
                 v-if="row.type === 'break'"
