@@ -345,6 +345,8 @@ function selectPeriod(
         v-else-if="view === 'months'"
         :days="periods.map((period) => period.start)"
         :rows="rows"
+        :totals="totals"
+        :total="total"
         :today-date="todayDate"
         :format-duration="displayDuration"
         @select="(row, day) => selectPeriod(periods[day]!, rows[row]!, day)" />
