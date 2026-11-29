@@ -350,11 +350,11 @@ function selectPeriod(
         :today-date="todayDate"
         :format-duration="displayDuration"
         @select="(row, day) => selectPeriod(periods[day]!, rows[row]!, day)" />
-    <div v-else class="overflow-x-auto max-w-[100vw]">
-        <table
-            class="w-full border-y border-default-background-separator text-sm"
-            style="min-width: 70rem">
-            <thead class="bg-background text-xs text-text-secondary">
+    <div
+        v-else
+        class="mx-2 overflow-x-auto rounded-xl border border-default-background-separator bg-card-background sm:mx-4 lg:mx-6">
+        <table class="w-full text-sm" style="min-width: 70rem">
+            <thead class="text-xs text-text-secondary">
                 <tr>
                     <th
                         scope="col"
@@ -398,7 +398,6 @@ function selectPeriod(
                             v-if="row.values[index]"
                             type="button"
                             class="w-full rounded-sm py-1 text-xs font-medium tabular-nums hover:ring-1 focus-visible:ring-2 ring-ring"
-                            :class="{ 'bg-background text-text-tertiary': !row.values[index] }"
                             :style="
                                 row.values[index]
                                     ? {
@@ -425,7 +424,7 @@ function selectPeriod(
                         </button>
                         <span
                             v-else
-                            class="block rounded-sm bg-background py-1 text-xs text-text-tertiary"
+                            class="block rounded-sm bg-secondary py-1 text-xs text-text-tertiary"
                             aria-label="No tracked time"
                             >—</span
                         >
@@ -435,7 +434,7 @@ function selectPeriod(
                     </td>
                 </tr>
             </tbody>
-            <tfoot class="border-t border-default-background-separator bg-background text-xs">
+            <tfoot class="border-t border-default-background-separator text-xs">
                 <tr>
                     <th scope="row" class="px-4 py-2 text-left font-medium">Total</th>
                     <td

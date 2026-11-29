@@ -74,14 +74,15 @@ useEventListener('resize', hideTooltip);
 </script>
 
 <template>
-    <div class="month-heatmap" data-testid="timesheet-month-heatmap">
+    <div class="month-heatmap mx-2 sm:mx-4 lg:mx-6" data-testid="timesheet-month-heatmap">
         <div
             role="table"
             aria-label="Daily tracked time by project"
+            class="rounded-xl border border-default-background-separator bg-card-background"
             :style="{ '--days': dates.length }">
             <div
                 role="row"
-                class="heat-row heat-band border-y border-default-background-separator bg-background text-text-secondary">
+                class="heat-row heat-band border-b border-default-background-separator text-text-secondary">
                 <div role="columnheader">Project</div>
                 <div role="columnheader" aria-label="Days of the month" class="heat-days">
                     <span
@@ -128,7 +129,7 @@ useEventListener('resize', hideTooltip);
                             emit('select', rowIndex, index);
                         ">
                         <span
-                            class="heat-mark bg-background"
+                            class="heat-mark bg-secondary"
                             :style="{ backgroundColor: tone(row.values[index]!, row.color) }"
                             aria-hidden="true" />
                     </button>
@@ -140,9 +141,7 @@ useEventListener('resize', hideTooltip);
                     {{ formatDuration(row.total) }}
                 </div>
             </div>
-            <div
-                role="row"
-                class="heat-row heat-band border-b border-default-background-separator bg-background">
+            <div role="row" class="heat-row heat-band">
                 <div role="rowheader" class="font-medium">Total</div>
                 <div role="cell" class="heat-days min-w-0 text-center tabular-nums">
                     <span
@@ -166,7 +165,7 @@ useEventListener('resize', hideTooltip);
                 class="inline-flex items-center gap-1 whitespace-nowrap"
                 :title="legendTitle(seconds)">
                 <span
-                    class="size-2.5 rounded-xs bg-background"
+                    class="size-2.5 rounded-xs border border-default-background-separator bg-secondary"
                     :style="{ backgroundColor: tone(seconds) }"
                     aria-hidden="true" />
                 {{ seconds === 1 ? '<1h' : formatDuration(seconds) }}

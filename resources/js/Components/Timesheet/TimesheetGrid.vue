@@ -94,10 +94,11 @@ const displayRows = computed(() => [
 </script>
 
 <template>
-    <div class="flow-root max-w-[100vw] overflow-x-auto">
+    <div
+        class="flow-root mx-2 overflow-x-auto rounded-xl border border-default-background-separator bg-card-background sm:mx-4 lg:mx-6">
         <div class="inline-block min-w-full align-middle">
             <div
-                class="grid min-w-full w-max border-y border-default-background-separator"
+                class="grid min-w-full w-max"
                 style="
                     grid-template-columns:
                         minmax(420px, 1fr) repeat(7, minmax(116px, 120px)) minmax(100px, auto)
@@ -105,14 +106,14 @@ const displayRows = computed(() => [
                 ">
                 <!-- Header row -->
                 <div
-                    class="bg-background dark:bg-secondary pl-7 pr-3 py-1 text-xs text-text-tertiary md:sticky md:left-0 md:z-10">
+                    class="bg-card-background pl-7 pr-3 py-1 text-xs text-text-tertiary md:sticky md:left-0 md:z-10">
                     Project
                 </div>
                 <div
                     v-for="day in weekDays"
                     :key="day"
                     data-testid="timesheet_day_header"
-                    class="bg-background dark:bg-secondary px-2 py-1 text-center">
+                    class="px-2 py-1 text-center">
                     <div
                         class="flex items-center justify-center gap-1 text-xs font-medium text-text-secondary">
                         <span>{{ dayjs(day).format('ddd D') }}</span>
@@ -141,17 +142,14 @@ const displayRows = computed(() => [
                         </DropdownMenu>
                     </div>
                 </div>
-                <div
-                    class="bg-background dark:bg-secondary pl-3 pr-3 py-1 text-right text-xs text-text-tertiary">
-                    Total
-                </div>
-                <div class="bg-background dark:bg-secondary"></div>
+                <div class="pl-3 pr-3 py-1 text-right text-xs text-text-tertiary">Total</div>
+                <div></div>
 
                 <!-- Data rows (break row is pinned last) -->
                 <template v-for="{ key, group, row } in displayRows" :key="key">
                     <template v-if="group">
                         <div
-                            class="bg-background border-t border-default-background-separator px-4 py-2 md:sticky md:left-0 md:z-10">
+                            class="bg-card-background border-t border-default-background-separator px-4 py-2 md:sticky md:left-0 md:z-10">
                             <button
                                 type="button"
                                 class="flex w-full items-center gap-2 rounded text-left text-sm font-semibold"
@@ -173,14 +171,14 @@ const displayRows = computed(() => [
                         <div
                             v-for="(seconds, index) in group.daily"
                             :key="index"
-                            class="bg-background border-t border-default-background-separator px-2 py-2 text-center text-sm tabular-nums">
+                            class="border-t border-default-background-separator px-2 py-2 text-center text-sm tabular-nums">
                             {{ formatDuration(seconds) }}
                         </div>
                         <div
-                            class="bg-background border-t border-default-background-separator px-3 py-2 text-right text-sm font-semibold tabular-nums">
+                            class="border-t border-default-background-separator px-3 py-2 text-right text-sm font-semibold tabular-nums">
                             {{ formatDuration(group.total) }}
                         </div>
-                        <div class="bg-background border-t border-default-background-separator" />
+                        <div class="border-t border-default-background-separator" />
                     </template>
                     <TimesheetRow
                         v-else-if="row"
@@ -241,7 +239,7 @@ const displayRows = computed(() => [
 
                 <!-- Totals row: worked time, with break time annotated below (calendar-style) -->
                 <div
-                    class="flex items-center border-t border-default-background-separator bg-background dark:bg-secondary pl-7 pr-3 py-1 text-xs text-text-tertiary md:sticky md:left-0 md:z-10">
+                    class="flex items-center border-t border-default-background-separator bg-card-background pl-7 pr-3 py-1 text-xs text-text-tertiary md:sticky md:left-0 md:z-10">
                     Total
                 </div>
                 <div
@@ -249,7 +247,7 @@ const displayRows = computed(() => [
                     :key="dayIndex"
                     data-testid="timesheet_day_total"
                     :class="[
-                        'flex flex-col items-center justify-center border-t border-default-background-separator bg-background dark:bg-secondary px-2 py-1 text-xs font-medium leading-tight',
+                        'flex flex-col items-center justify-center border-t border-default-background-separator px-2 py-1 text-xs font-medium leading-tight',
                         weekDays[dayIndex] === todayDate
                             ? 'text-text-primary'
                             : 'text-text-secondary',
@@ -267,7 +265,7 @@ const displayRows = computed(() => [
                     >
                 </div>
                 <div
-                    class="flex flex-col items-end justify-center border-t border-default-background-separator bg-background dark:bg-secondary pl-3 pr-3 py-1 text-xs font-semibold text-text-primary leading-tight">
+                    class="flex flex-col items-end justify-center border-t border-default-background-separator pl-3 pr-3 py-1 text-xs font-semibold text-text-primary leading-tight">
                     <span
                         >{{ weekTotalFormatted
                         }}<template v-if="breakGrandTotal > 0"> work</template></span
@@ -276,8 +274,7 @@ const displayRows = computed(() => [
                         >{{ formatDuration(breakGrandTotal) }} break</span
                     >
                 </div>
-                <div
-                    class="border-t border-default-background-separator bg-background dark:bg-secondary"></div>
+                <div class="border-t border-default-background-separator"></div>
             </div>
         </div>
     </div>
