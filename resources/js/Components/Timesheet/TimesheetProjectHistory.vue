@@ -16,6 +16,7 @@ import {
 import { getDateRangeLabel } from '@/packages/ui/src/utils/dateRange';
 import { getCurrentMembershipId, getCurrentOrganizationId } from '@/utils/useUser';
 import { fetchTimesheetEntries } from '@/utils/useTimesheetQuery';
+import TimesheetMonthHeatmap from './TimesheetMonthHeatmap.vue';
 import type { TimesheetView } from './TimesheetViewPicker.vue';
 
 const props = defineProps<{
@@ -195,6 +196,16 @@ const max = computed(() =>
 );
 
 function displayDuration(seconds: number) {
+    if (props.view === 'months') {
+        if (seconds === 0) return '0h';
+        if (seconds < 60) return '<1m';
+        const minutes = Math.floor(seconds / 60);
+        const hours = Math.floor(minutes / 60);
+        const remainder = minutes % 60;
+        return [hours ? hours + 'h' : '', remainder ? remainder + 'm' : '']
+            .filter(Boolean)
+            .join(' ');
+    }
     return seconds > 0 && seconds < 60 ? '<1 min' : props.formatDuration(seconds);
 }
 
@@ -330,6 +341,13 @@ function selectPeriod(
             </section>
         </div>
     </div>
+    <TimesheetMonthHeatmap
+        v-else-if="view === 'months'"
+        :days="periods.map((period) => period.start)"
+        :rows="rows"
+        :today-date="todayDate"
+        :format-duration="displayDuration"
+        @select="(row, day) => selectPeriod(periods[day]!, rows[row]!, day)" />
     <div v-else class="overflow-x-auto max-w-[100vw]">
         <table
             class="w-full border-y border-default-background-separator text-sm"
@@ -339,7 +357,6 @@ function selectPeriod(
                     <th
                         scope="col"
                         class="px-4 py-2 text-left font-medium"
-                        :class="{ 'sticky left-0 z-10 bg-background': view === 'months' }"
                         style="min-width: 13rem">
                         Project
                     </th>
@@ -352,7 +369,7 @@ function selectPeriod(
                         "
                         :class="{ 'bg-secondary': isCurrentPeriod(period.start, period.end) }"
                         class="px-1 py-2 text-center font-medium whitespace-nowrap">
-                        {{ period.start.format(view === 'weeks' ? 'MMM D' : 'D') }}
+                        {{ period.start.format('MMM D') }}
                     </th>
                     <th scope="col" class="px-4 py-2 text-right font-medium">Total</th>
                 </tr>
@@ -362,10 +379,7 @@ function selectPeriod(
                     v-for="row in rows"
                     :key="row.id ?? 'no-project'"
                     class="border-t border-default-background-separator">
-                    <th
-                        scope="row"
-                        class="px-4 py-3 text-left font-medium"
-                        :class="{ 'sticky left-0 z-10 bg-default-background': view === 'months' }">
+                    <th scope="row" class="px-4 py-3 text-left font-medium">
                         <span class="flex items-center gap-2">
                             <span
                                 class="size-2.5 shrink-0 rounded-full"
@@ -379,7 +393,7 @@ function selectPeriod(
                         class="px-0.5 py-2 text-center"
                         style="min-width: 4.2rem">
                         <button
-                            v-if="view === 'months' || row.values[index]"
+                            v-if="row.values[index]"
                             type="button"
                             class="w-full rounded-sm py-1 text-xs font-medium tabular-nums hover:ring-1 focus-visible:ring-2 ring-ring"
                             :class="{ 'bg-background text-text-tertiary': !row.values[index] }"
@@ -421,12 +435,7 @@ function selectPeriod(
             </tbody>
             <tfoot class="border-t border-default-background-separator bg-background text-xs">
                 <tr>
-                    <th
-                        scope="row"
-                        class="px-4 py-2 text-left font-medium"
-                        :class="{ 'sticky left-0 z-10 bg-background': view === 'months' }">
-                        Total
-                    </th>
+                    <th scope="row" class="px-4 py-2 text-left font-medium">Total</th>
                     <td
                         v-for="(seconds, index) in totals"
                         :key="index"
