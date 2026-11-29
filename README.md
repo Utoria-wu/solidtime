@@ -5,8 +5,9 @@ When a project has several tasks, billable settings, or tags, its hours can be s
 ## What changes
 
 - **Days** shows a collapsible row for each project with daily hours and a weekly total. Expand a project to edit the existing task, billing, and tag rows.
-- **Weeks** shows 12 weeks of actual hours by project. **Months** shows one calendar month with a column for each day, and **Year** shows daily activity as compact colored bars, for the entire calendar year.
-- The timeline takes inspiration from the [DeepSeek status page](https://status.deepseek.com/). Project-colored cells show periods with tracked work, and gray cells show periods with no recorded time. In **Weeks**, select a week to open the daily Timesheet with the project expanded. In **Months** and **Year**, select any date cell to open your Activity for that project and day, including time entries, Markdown notes, and links to Calendar.
+- **Weeks** shows 12 weeks of actual hours by project. Select a week to open the daily Timesheet with the project expanded.
+- **Months** shows the entire calendar month as a heatmap. Each project fits on one row, with its monthly total on the right. Gray cells mark days without tracked time, and the teal scale deepens in one-hour steps, with a legend through six hours. Hover over a date to see its recorded hours and minutes.
+- **Year** shows daily activity across the entire calendar year using compact project-colored bars. In **Months** and **Year**, select a date to open Activity for that project and day, including time entries, Markdown notes, and links to Calendar.
 
 ![Weekly project totals showing periods of work and gaps](.github/feature-images/timesheet-history-weeks.png)
 
@@ -14,13 +15,17 @@ When a project has several tasks, billable settings, or tags, its hours can be s
 
 ![An expanded project with editable daily entries](.github/feature-images/timesheet-history-days.png)
 
-![Daily project activity in the monthly Timesheet](.github/feature-images/timesheet-month-activity.png)
+![Full-month Timesheet heatmap with an hourly legend and a date tooltip](.github/feature-images/timesheet-month-heatmap.png)
+
+![Activity drawer for a project and date selected on the monthly heatmap](.github/feature-images/timesheet-month-heatmap-activity.png)
 
 ![Full calendar year of daily activity bars in Timesheet Year](.github/feature-images/timesheet-year-daily.png)
 
 Timesheet displays durations to the minute and keeps the underlying time entries at their original precision. Year looks up each entry's date directly when aggregating time.
 
 ## Verification
+
+The heatmap was verified in a local browser with sample data. The 31-day and 28-day months fit without horizontal scrolling at viewport widths from 320 to 2560 pixels. I checked the hourly color thresholds, date navigation, hover and keyboard focus, and Activity for dates with and without records. The frontend build, TypeScript check, and 16 existing Timesheet tests passed.
 
 The frontend build passed. In a local browser I verified all 365 dates in 2026, minute-only durations, and Activity drawers for dates with and without records.
 
