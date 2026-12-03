@@ -110,6 +110,7 @@ const entries = computed(() => {
                     </div>
                     <p class="mt-1 text-xs text-text-secondary">
                         {{ entry.startLabel }}{{ entry.endLabel ? '–' + entry.endLabel : '' }}
+                        <slot name="entry-context" :entry="entry" />
                     </p>
                     <div
                         v-if="entry.notesHtml"

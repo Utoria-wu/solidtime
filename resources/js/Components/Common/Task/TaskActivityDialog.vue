@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/package
 import { Button } from '@/packages/ui/src/Buttons';
 import { formatHumanReadableDuration } from '@/packages/ui/src/utils/time';
 import { useProjectsQuery } from '@/utils/useProjectsQuery';
-import { useTaskActivityQuery } from '@/utils/useTaskActivityQuery';
+import { useActivityEntriesQuery } from '@/utils/useActivityEntriesQuery';
 import TaskActivityEntries from './TaskActivityEntries.vue';
 
 const props = defineProps<{
@@ -22,7 +22,11 @@ const open = defineModel<boolean>('open', { required: true });
 const organization = inject<ComputedRef<Organization>>('organization');
 const { projects } = useProjectsQuery();
 const project = computed(() => projects.value.find((item) => item.id === props.task?.project_id));
-const { data, isPending, isError, refetch } = useTaskActivityQuery(() => props.task?.id, open);
+const { data, isPending, isError, refetch } = useActivityEntriesQuery(
+    () => props.task?.id,
+    open,
+    'task'
+);
 const tracked = computed(() => {
     const seconds = (data.value ?? []).reduce((sum, entry) => sum + (entry.duration ?? 0), 0);
     return seconds > 0 && seconds < 60

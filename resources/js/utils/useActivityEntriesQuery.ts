@@ -3,18 +3,19 @@ import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 import { api, type TimeEntry } from '@/packages/api/src';
 import { getCurrentMembershipId, getCurrentOrganizationId } from '@/utils/useUser';
 
-export function useTaskActivityQuery(
-    taskId: MaybeRefOrGetter<string | undefined>,
-    open: MaybeRefOrGetter<boolean>
+export function useActivityEntriesQuery(
+    entityId: MaybeRefOrGetter<string | undefined>,
+    open: MaybeRefOrGetter<boolean>,
+    filterBy: 'task' | 'tag'
 ) {
     const queryKey = computed(
         () =>
             [
                 'timeEntries',
-                'task-activity',
+                `${filterBy}-activity`,
                 getCurrentOrganizationId(),
                 getCurrentMembershipId(),
-                toValue(taskId),
+                toValue(entityId),
             ] as const
     );
 
@@ -22,13 +23,14 @@ export function useTaskActivityQuery(
         queryKey,
         enabled: computed(() => toValue(open) && queryKey.value.slice(2).every(Boolean)),
         queryFn: async ({ queryKey: [, , organizationId, memberId, id], signal }) => {
-            if (!organizationId || !memberId || !id) throw new Error('No task or membership');
+            if (!organizationId || !memberId || !id) throw new Error('Missing activity filter');
+            const filter = filterBy === 'tag' ? { tag_ids: [id] } : { task_ids: [id] };
             const entries: TimeEntry[] = [];
             while (true) {
                 const response = await api.getTimeEntries({
                     params: { organization: organizationId },
                     queries: {
-                        task_ids: [id],
+                        ...filter,
                         member_id: memberId,
                         offset: entries.length || undefined,
                     },

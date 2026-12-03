@@ -13,8 +13,8 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/package
 import LoadingSpinner from '@/packages/ui/src/LoadingSpinner.vue';
 import { formatDate } from '@/packages/ui/src/utils/time';
 import TaskActivityEntries from '@/Components/Common/Task/TaskActivityEntries.vue';
+import { useActivityEntriesQuery } from '@/utils/useActivityEntriesQuery';
 import { useProjectsQuery } from '@/utils/useProjectsQuery';
-import { useTaskActivityQuery } from '@/utils/useTaskActivityQuery';
 import { useTasksQuery } from '@/utils/useTasksQuery';
 
 const props = defineProps<{ tag: Tag }>();
@@ -41,9 +41,34 @@ const groups = computed(() => {
         .sort((left, right) => left.project.name.localeCompare(right.project.name));
 });
 const taskCount = computed(() => groups.value.reduce((sum, group) => sum + group.tasks.length, 0));
-const pending = computed(() => projectQuery.isPending.value || taskQuery.isPending.value);
-const failed = computed(() => projectQuery.isError.value || taskQuery.isError.value);
-const activity = useTaskActivityQuery(activeTaskId, open);
+const tasksPending = computed(() => projectQuery.isPending.value || taskQuery.isPending.value);
+const tasksFailed = computed(() => projectQuery.isError.value || taskQuery.isError.value);
+const activity = useActivityEntriesQuery(activeTaskId, open, 'task');
+const {
+    data: tagEntries,
+    isPending: entriesPending,
+    isError: entriesFailed,
+    refetch: retryEntries,
+} = useActivityEntriesQuery(() => props.tag.id, open, 'tag');
+const entryCount = computed(() => tagEntries.value?.length ?? 0);
+const projectNames = computed(
+    () => new Map(projectQuery.projects.value.map((project) => [project.id, project.name]))
+);
+const summary = computed(() => {
+    const counts = [];
+    if (entryCount.value > 0) {
+        counts.push(
+            `${entryCount.value} ${entryCount.value === 1 ? 'time entry' : 'time entries'}`
+        );
+    }
+    if (taskCount.value > 0) {
+        counts.push(
+            `${taskCount.value} ${taskCount.value === 1 ? 'task' : 'tasks'}`,
+            `${groups.value.length} ${groups.value.length === 1 ? 'project' : 'projects'}`
+        );
+    }
+    return counts.join(' · ');
+});
 
 function retry() {
     if (projectQuery.isError.value) void projectQuery.refetch();
@@ -77,26 +102,38 @@ function toggleTask(taskId: string) {
                     Activity
                 </DialogTitle>
                 <DialogDescription
-                    :class="!pending && !failed ? 'mt-2 text-xs text-text-secondary' : 'sr-only'">
-                    <template v-if="!pending && !failed">
-                        {{ taskCount }} {{ taskCount === 1 ? 'task' : 'tasks' }} ·
-                        {{ groups.length }} {{ groups.length === 1 ? 'project' : 'projects' }}
-                    </template>
-                    <template v-else>Tasks from projects tagged {{ tag.name }}.</template>
+                    :class="summary ? 'mt-2 text-xs text-text-secondary' : 'sr-only'">
+                    {{ summary || 'Activity for ' + tag.name }}
                 </DialogDescription>
             </header>
 
-            <div v-if="failed" class="px-6 py-5 text-sm text-text-secondary" role="alert">
+            <div v-if="entryCount || entriesPending || entriesFailed" class="px-6 py-4">
+                <h3 class="text-sm font-semibold">Tagged time entries</h3>
+                <TaskActivityEntries
+                    compact
+                    :entries="tagEntries"
+                    :pending="entriesPending"
+                    :error="entriesFailed"
+                    @retry="retryEntries()">
+                    <template #entry-context="{ entry }">
+                        <span v-if="entry.project_id && projectNames.has(entry.project_id)">
+                            · {{ projectNames.get(entry.project_id) }}
+                        </span>
+                    </template>
+                </TaskActivityEntries>
+            </div>
+
+            <div v-if="tasksFailed" class="px-6 py-5 text-sm text-text-secondary" role="alert">
                 Could not load tasks for this tag.
                 <Button variant="ghost" size="sm" @click="retry">Retry</Button>
             </div>
-            <div v-else-if="pending" class="flex justify-center py-8">
+            <div v-else-if="tasksPending" class="flex justify-center py-8">
                 <LoadingSpinner />
             </div>
-            <p v-else-if="groups.length === 0" class="px-6 py-5 text-sm text-text-secondary">
-                No tasks for this tag.
-            </p>
-            <div v-else class="divide-y divide-default-background-separator px-6">
+            <div
+                v-else-if="groups.length"
+                class="divide-y divide-default-background-separator px-6">
+                <h3 v-if="entryCount" class="pb-3 pt-4 text-sm font-semibold">Tasks</h3>
                 <details
                     v-for="{ project, tasks } in groups"
                     :key="project.id"
@@ -170,6 +207,11 @@ function toggleTask(taskId: string) {
                     </div>
                 </details>
             </div>
+            <p
+                v-else-if="!entryCount && !entriesPending && !entriesFailed"
+                class="px-6 py-5 text-sm text-text-secondary">
+                No tasks or time entries for this tag.
+            </p>
         </DialogContent>
     </Dialog>
 </template>
