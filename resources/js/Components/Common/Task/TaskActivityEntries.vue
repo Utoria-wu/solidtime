@@ -1,21 +1,24 @@
 <script setup lang="ts">
 import { computed, inject, type ComputedRef } from 'vue';
-import { ArrowTopRightOnSquareIcon } from '@heroicons/vue/20/solid';
+import { ArrowTopRightOnSquareIcon, PencilSquareIcon } from '@heroicons/vue/20/solid';
 import { renderNotes } from '@/packages/ui/src/utils/notes';
 import type { Organization, TimeEntry } from '@/packages/api/src';
 import { Button } from '@/packages/ui/src/Buttons';
 import LoadingSpinner from '@/packages/ui/src/LoadingSpinner.vue';
 import { formatHumanReadableDuration, getLocalizedDayJs } from '@/packages/ui/src/utils/time';
+import { canUpdateTimeEntry } from '@/utils/permissions';
+import { getCurrentMembershipId } from '@/utils/useUser';
 
 const props = defineProps<{
     entries?: TimeEntry[];
     notes?: string | null;
     calendarDay?: boolean;
     compact?: boolean;
+    allowEdit?: boolean;
     pending?: boolean;
     error?: boolean;
 }>();
-defineEmits<{ retry: [] }>();
+defineEmits<{ retry: []; edit: [entry: TimeEntry] }>();
 
 const organization = inject<ComputedRef<Organization>>('organization');
 const notesHtml = computed(() =>
@@ -43,7 +46,7 @@ const entries = computed(() => {
         const end = entry.end ? getLocalizedDayJs(entry.end) : null;
         const query = new URLSearchParams({ date: start.format('YYYY-MM-DD'), entry: entry.id });
         return {
-            ...entry,
+            entry,
             startLabel: start.format('HH:mm'),
             endLabel: end?.format(start.isSame(end, 'day') ? 'HH:mm' : 'MMM D, HH:mm'),
             day: start.format('dddd, MMM D, YYYY'),
@@ -87,12 +90,12 @@ const entries = computed(() => {
                         : 'You have no time entries linked to this task.'
                 }}
             </p>
-            <template v-for="(entry, index) in entries" :key="entry.id">
+            <template v-for="(row, index) in entries" :key="row.entry.id">
                 <p
-                    v-if="!calendarDay && entry.day !== entries[index - 1]?.day"
+                    v-if="!calendarDay && row.day !== entries[index - 1]?.day"
                     class="text-xs font-medium text-text-secondary"
                     :class="compact ? 'mb-1 mt-2' : 'mb-2 mt-4'">
-                    {{ entry.day }}
+                    {{ row.day }}
                 </p>
                 <article
                     :class="
@@ -102,25 +105,42 @@ const entries = computed(() => {
                     ">
                     <div class="flex items-start justify-between gap-3">
                         <h4 class="min-w-0 break-words text-sm font-medium">
-                            {{ entry.description || 'Time entry' }}
+                            {{ row.entry.description || 'Time entry' }}
                         </h4>
                         <span class="shrink-0 text-xs font-medium">
-                            {{ entry.end ? duration(entry.duration ?? 0) : 'Running' }}
+                            {{ row.entry.end ? duration(row.entry.duration ?? 0) : 'Running' }}
                         </span>
                     </div>
                     <p class="mt-1 text-xs text-text-secondary">
-                        {{ entry.startLabel }}{{ entry.endLabel ? '–' + entry.endLabel : '' }}
-                        <slot name="entry-context" :entry="entry" />
+                        {{ row.startLabel }}{{ row.endLabel ? '–' + row.endLabel : '' }}
+                        <slot name="entry-context" :entry="row.entry" />
                     </p>
                     <div
-                        v-if="entry.notesHtml"
+                        v-if="row.notesHtml"
                         class="notes-preview mt-3 break-words text-sm text-text-secondary"
-                        v-html="entry.notesHtml" />
-                    <a
-                        :href="entry.url"
-                        class="mt-3 inline-flex items-center gap-1 text-xs font-medium text-accent-400 hover:underline">
-                        Open in Calendar <ArrowTopRightOnSquareIcon class="size-3" />
-                    </a>
+                        v-html="row.notesHtml" />
+                    <div class="flex items-center gap-1.5" :class="allowEdit ? 'mt-2' : 'mt-3'">
+                        <a
+                            :href="row.url"
+                            class="inline-flex items-center gap-1 text-xs font-medium text-accent-400 hover:underline">
+                            Open in Calendar <ArrowTopRightOnSquareIcon class="size-3" />
+                        </a>
+                        <Button
+                            v-if="
+                                allowEdit &&
+                                canUpdateTimeEntry(row.entry.member_id, getCurrentMembershipId())
+                            "
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            class="size-7 text-icon-default hover:text-text-primary [&_svg]:size-3"
+                            aria-label="Edit time entry"
+                            aria-haspopup="dialog"
+                            title="Edit time entry"
+                            @click="$emit('edit', row.entry)">
+                            <PencilSquareIcon aria-hidden="true" />
+                        </Button>
+                    </div>
                 </article>
             </template>
         </section>

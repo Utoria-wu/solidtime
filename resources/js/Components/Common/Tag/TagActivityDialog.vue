@@ -7,24 +7,44 @@ import {
     XCircleIcon,
     XMarkIcon,
 } from '@heroicons/vue/20/solid';
-import type { Organization, Tag, Task } from '@/packages/api/src';
+import type { Organization, Tag, Task, TimeEntry } from '@/packages/api/src';
 import { Button } from '@/packages/ui/src/Buttons';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/packages/ui/src/dialog';
 import LoadingSpinner from '@/packages/ui/src/LoadingSpinner.vue';
+import TimeEntryEditModal from '@/packages/ui/src/TimeEntry/TimeEntryEditModal.vue';
 import { formatDate } from '@/packages/ui/src/utils/time';
 import TaskActivityEntries from '@/Components/Common/Task/TaskActivityEntries.vue';
+import { isAllowedToPerformPremiumAction } from '@/utils/billing';
+import { getOrganizationCurrencyString } from '@/utils/money';
+import { canCreateProjects } from '@/utils/permissions';
 import { useActivityEntriesQuery } from '@/utils/useActivityEntriesQuery';
+import { useClientsStore } from '@/utils/useClients';
+import { useClientsQuery } from '@/utils/useClientsQuery';
+import { useProjectsStore } from '@/utils/useProjects';
 import { useProjectsQuery } from '@/utils/useProjectsQuery';
+import { useTagsStore } from '@/utils/useTags';
+import { useTagsQuery } from '@/utils/useTagsQuery';
 import { useTasksQuery } from '@/utils/useTasksQuery';
+import { useTimeEntriesMutations } from '@/utils/useTimeEntriesMutations';
 
 const props = defineProps<{ tag: Tag }>();
 const open = defineModel<boolean>('open', { required: true });
 const organization = inject<ComputedRef<Organization>>('organization');
 const projectQuery = useProjectsQuery();
 const taskQuery = useTasksQuery();
+const { clients } = useClientsQuery();
+const { tags } = useTagsQuery();
+const { createClient } = useClientsStore();
+const { createProject } = useProjectsStore();
+const { createTag } = useTagsStore();
+const { updateTimeEntry } = useTimeEntriesMutations();
+const editingEntry = ref<TimeEntry | null>(null);
+const editorOpen = ref(false);
 const activeTaskId = ref<string>();
 watch([open, () => props.tag.id], () => {
     activeTaskId.value = undefined;
+    editorOpen.value = false;
+    editingEntry.value = null;
 });
 
 const groups = computed(() => {
@@ -78,6 +98,15 @@ function retry() {
 function toggleTask(taskId: string) {
     activeTaskId.value = activeTaskId.value === taskId ? undefined : taskId;
 }
+
+function editEntry(entry: TimeEntry) {
+    editingEntry.value = entry;
+    editorOpen.value = true;
+}
+
+async function saveEntry(entry: TimeEntry) {
+    await updateTimeEntry(entry);
+}
 </script>
 
 <template>
@@ -111,10 +140,12 @@ function toggleTask(taskId: string) {
                 <h3 class="text-sm font-semibold">Tagged time entries</h3>
                 <TaskActivityEntries
                     compact
+                    allow-edit
                     :entries="tagEntries"
                     :pending="entriesPending"
                     :error="entriesFailed"
-                    @retry="retryEntries()">
+                    @retry="retryEntries()"
+                    @edit="editEntry">
                     <template #entry-context="{ entry }">
                         <span v-if="entry.project_id && projectNames.has(entry.project_id)">
                             · {{ projectNames.get(entry.project_id) }}
@@ -199,11 +230,13 @@ function toggleTask(taskId: string) {
                             :id="'tag-task-activity-' + task.id"
                             class="ml-6 pl-2 pr-3 pb-3"
                             compact
+                            allow-edit
                             :entries="activity.data.value"
                             :pending="activity.isPending.value"
                             :error="activity.isError.value"
                             :notes="task.markdown_notes"
-                            @retry="activity.refetch()" />
+                            @retry="activity.refetch()"
+                            @edit="editEntry" />
                     </div>
                 </details>
             </div>
@@ -212,6 +245,21 @@ function toggleTask(taskId: string) {
                 class="px-6 py-5 text-sm text-text-secondary">
                 No tasks or time entries for this tag.
             </p>
+            <TimeEntryEditModal
+                v-model:show="editorOpen"
+                :time-entry="editingEntry"
+                :update-time-entry="saveEntry"
+                :enable-estimated-time="isAllowedToPerformPremiumAction()"
+                :create-client="createClient"
+                :create-project="createProject"
+                :create-tag="createTag"
+                :tags="tags"
+                :projects="projectQuery.projects.value"
+                :tasks="taskQuery.tasks.value"
+                :clients="clients"
+                :currency="getOrganizationCurrencyString()"
+                :can-create-project="canCreateProjects()"
+                :organization-billable-rate="organization?.billable_rate ?? null" />
         </DialogContent>
     </Dialog>
 </template>

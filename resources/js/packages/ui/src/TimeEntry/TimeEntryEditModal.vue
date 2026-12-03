@@ -46,7 +46,7 @@ const props = defineProps<{
     timeEntry: TimeEntry | null;
     enableEstimatedTime: boolean;
     updateTimeEntry: (entry: TimeEntry) => Promise<void>;
-    deleteTimeEntry: (timeEntryId: string) => Promise<void>;
+    deleteTimeEntry?: (timeEntryId: string) => Promise<void>;
     createClient: (client: CreateClientBody) => Promise<Client | undefined>;
     createProject: (project: CreateProjectBody) => Promise<Project | undefined>;
     createTag: (name: string) => Promise<Tag | undefined>;
@@ -161,7 +161,7 @@ async function submit() {
 }
 
 async function deleteEntry() {
-    if (editableTimeEntry.value) {
+    if (editableTimeEntry.value && props.deleteTimeEntry) {
         deleting.value = true;
         try {
             await props.deleteTimeEntry(editableTimeEntry.value.id);
@@ -346,8 +346,9 @@ const typeProxy = computed({
             </div>
         </template>
         <template #footer>
-            <div class="flex justify-between w-full">
+            <div class="flex w-full" :class="deleteTimeEntry ? 'justify-between' : 'justify-end'">
                 <SecondaryButton
+                    v-if="deleteTimeEntry"
                     tabindex="2"
                     class="bg-red-600 hover:bg-red-700 text-white border-red-600 hover:border-red-700"
                     :disabled="deleting || saving"
