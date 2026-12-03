@@ -5,6 +5,8 @@ import { TagIcon, PlusIcon } from '@heroicons/vue/16/solid';
 import SecondaryButton from '@/packages/ui/src/Buttons/SecondaryButton.vue';
 import { ref } from 'vue';
 import TagTable from '@/Components/Common/Tag/TagTable.vue';
+import TagActivityDialog from '@/Components/Common/Tag/TagActivityDialog.vue';
+import type { Tag } from '@/packages/api/src';
 import TagCreateModal from '@/packages/ui/src/Tag/TagCreateModal.vue';
 import PageTitle from '@/Components/Common/PageTitle.vue';
 import { canCreateTags } from '@/utils/permissions';
@@ -13,6 +15,13 @@ import { useTableSortState } from '@/utils/useTableSortState';
 import type { SortColumn } from '@/Components/Common/Tag/TagTable.vue';
 
 const showCreateTagModal = ref(false);
+const activityTag = ref<Tag>();
+const activityOpen = ref(false);
+
+function openActivity(tag: Tag) {
+    activityTag.value = tag;
+    activityOpen.value = true;
+}
 
 const { tableState, handleSort } = useTableSortState<SortColumn>('tag-table-state', {
     sortColumn: 'name',
@@ -45,6 +54,8 @@ async function createTag(tag: string) {
             :create-tag="createTag"
             :sort-column="tableState.sortColumn"
             :sort-direction="tableState.sortDirection"
-            @sort="handleSort"></TagTable>
+            @sort="handleSort"
+            @open-activity="openActivity"></TagTable>
+        <TagActivityDialog v-if="activityTag" v-model:open="activityOpen" :tag="activityTag" />
     </AppLayout>
 </template>

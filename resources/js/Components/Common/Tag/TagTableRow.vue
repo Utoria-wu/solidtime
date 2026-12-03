@@ -18,6 +18,7 @@ import {
 const props = defineProps<{
     tag: Tag;
 }>();
+defineEmits<{ openActivity: [tag: Tag] }>();
 
 const showTagEditModal = ref(false);
 
@@ -32,9 +33,13 @@ function deleteTag() {
             <TableRow>
                 <div
                     class="whitespace-nowrap flex items-center space-x-5 3xl:pl-12 py-4 pr-3 text-sm font-medium text-text-primary pl-4 sm:pl-6 lg:pl-8 3xl:pl-12">
-                    <span>
+                    <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        class="cursor-pointer rounded-sm text-left underline-offset-4 hover:text-accent-400 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        @click="$emit('openActivity', tag)">
                         {{ tag.name }}
-                    </span>
+                    </button>
                 </div>
                 <div
                     class="relative whitespace-nowrap flex items-center pl-3 text-right text-sm font-medium sm:pr-0 pr-4 sm:pr-6 lg:pr-8 3xl:pr-12">

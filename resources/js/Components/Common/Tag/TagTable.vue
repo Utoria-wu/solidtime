@@ -26,6 +26,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     sort: [column: SortColumn, direction: SortDirection];
+    openActivity: [tag: Tag];
 }>();
 
 const { tags } = useTagsQuery();
@@ -79,7 +80,9 @@ function handleSort(column: SortColumn) {
                     >
                 </div>
                 <template v-for="tag in sortedTags" :key="tag.id">
-                    <TagTableRow :tag="tag"></TagTableRow>
+                    <TagTableRow
+                        :tag="tag"
+                        @open-activity="emit('openActivity', $event)"></TagTableRow>
                 </template>
             </div>
         </div>
