@@ -24,6 +24,7 @@ import CalendarOverview, {
     type CalendarOverviewItem,
 } from '@/Components/Calendar/CalendarOverview.vue';
 import ReminderDialog from '@/Components/Calendar/ReminderDialog.vue';
+import CalendarTaskDetails from '@/Components/Calendar/CalendarTaskDetails.vue';
 import {
     personalCalendarChanged,
     personalCalendarError,
@@ -423,6 +424,9 @@ function onRefresh() {
             :activity-periods="testActivityPeriods"
             @dates-change="onDatesChange"
             @refresh="onRefresh">
+            <template #task-details="{ task }">
+                <CalendarTaskDetails :key="task.id" :task="task" />
+            </template>
             <template #actions="{ date }">
                 <details
                     ref="sourceMenu"

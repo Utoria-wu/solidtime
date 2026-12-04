@@ -129,13 +129,8 @@ class TaskController extends Controller
         $task = DB::transaction(function () use ($organization, $task, $project, $relationship, $relationships): Task {
             $newTask = clone $task;
             if ($relationship !== null) {
-                $this->checkAnyPermission($organization, ['tasks:view', 'tasks:view:all']);
                 $relationships->lockGraph($organization);
-                $relatedTask = $relationships->visibleTasks($organization, $this->user(), $this->hasPermission($organization, 'tasks:view:all'))
-                    ->whereKey($relationship['related_task_id'])->lockForUpdate()->first();
-                if (! $relatedTask) {
-                    throw ValidationException::withMessages(['relationship.related_task_id' => 'Choose a task from a project you can view.']);
-                }
+                $relatedTask = $this->relatedTaskForWrite($organization, $relationships, $relationship['related_task_id']);
             }
             $lockedProject = Project::query()->lockForUpdate()->findOrFail($project->id);
             $this->ensureUniqueName($lockedProject, $newTask);
@@ -157,7 +152,7 @@ class TaskController extends Controller
      *
      * @operationId updateTask
      */
-    public function update(Organization $organization, Task $task, TaskUpdateRequest $request): JsonResource
+    public function update(Organization $organization, Task $task, TaskUpdateRequest $request, TaskRelationshipService $relationships): JsonResource
     {
         // Check task belongs to organization
         if ($task->organization_id !== $organization->id) {
@@ -180,7 +175,11 @@ class TaskController extends Controller
             $task->start_date = $request->date('start_date', 'Y-m-d');
             $task->due_date = $request->date('due_date', 'Y-m-d');
         }
-        DB::transaction(function () use ($organization, $request, &$task): void {
+        $relationship = $request->validated('relationship');
+        DB::transaction(function () use ($organization, $request, &$task, $relationship, $relationships): void {
+            if ($relationship !== null) {
+                $relationships->lockGraph($organization);
+            }
             $lockedTask = Task::query()->lockForUpdate()->findOrFail($task->id);
             if ($this->hasPermission($organization, 'tasks:update:all')) {
                 $this->checkPermission($organization, 'tasks:update:all');
@@ -212,10 +211,26 @@ class TaskController extends Controller
                 $lockedTask->done_at = $request->getIsDone() ? ($lockedTask->done_at ?? Carbon::now()) : null;
             }
             $lockedTask->save();
+            if ($relationship !== null) {
+                $relatedTask = $this->relatedTaskForWrite($organization, $relationships, $relationship['related_task_id']);
+                $relationships->link($lockedTask, $relatedTask, $relationship['kind']);
+            }
             $task = $lockedTask;
         }, attempts: 3);
 
         return new TaskResource($task);
+    }
+
+    private function relatedTaskForWrite(Organization $organization, TaskRelationshipService $relationships, string $id): Task
+    {
+        $this->checkAnyPermission($organization, ['tasks:view', 'tasks:view:all']);
+        $task = $relationships->visibleTasks($organization, $this->user(), $this->hasPermission($organization, 'tasks:view:all'))
+            ->whereKey($id)->lockForUpdate()->first();
+        if (! $task) {
+            throw ValidationException::withMessages(['relationship.related_task_id' => 'Choose a task from a project you can view.']);
+        }
+
+        return $task;
     }
 
     private function moveToProject(Organization $organization, Task $task, string $destinationId): void

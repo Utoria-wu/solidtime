@@ -312,6 +312,7 @@ const typeProxy = computed({
                         </SelectContent>
                     </Select>
                 </Field>
+                <slot v-if="selectedTask && !isBreak" name="task-details" :task="selectedTask" />
                 <div class="grid grid-cols-2 sm:grid-cols-5 gap-4 pt-4">
                     <Field class="col-span-2 sm:col-span-3">
                         <FieldLabel>Duration</FieldLabel>

@@ -520,7 +520,11 @@ function getEventDurationSeconds(dayEvent: DayEvent, dayStr: string): number {
             :clients="clients"
             :currency="currency"
             :can-create-project="canCreateProject"
-            :organization-billable-rate="organizationBillableRate" />
+            :organization-billable-rate="organizationBillableRate">
+            <template #task-details="{ task }">
+                <slot name="task-details" :task="task" />
+            </template>
+        </TimeEntryEditModal>
 
         <CalendarToolbar
             :range-label="rangeLabel"

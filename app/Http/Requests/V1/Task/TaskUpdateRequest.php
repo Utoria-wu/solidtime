@@ -7,6 +7,7 @@ namespace App\Http\Requests\V1\Task;
 use App\Http\Requests\V1\BaseFormRequest;
 use App\Models\Organization;
 use App\Models\Task;
+use App\Models\TaskRelationship;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
@@ -47,6 +48,9 @@ class TaskUpdateRequest extends BaseFormRequest
             'stage' => ['nullable', 'string', 'max:100'],
             'completion_notes' => ['nullable', 'string', 'max:10000'],
             'markdown_notes' => ['nullable', 'string', 'max:10000'],
+            'relationship' => ['sometimes', 'required', 'array:related_task_id,kind'],
+            'relationship.related_task_id' => ['required_with:relationship', 'uuid'],
+            'relationship.kind' => ['required_with:relationship', Rule::in(TaskRelationship::KINDS)],
             'start_date' => ['present_with:due_date', 'required_with:due_date', 'nullable', 'date_format:Y-m-d'],
             'due_date' => ['present_with:start_date', 'nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
             // Estimated time in seconds
