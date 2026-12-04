@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { getCurrentOrganizationId } from '@/utils/useUser';
 import { api } from '@/packages/api/src';
-import type { CreateTaskBody, UpdateTaskBody } from '@/packages/api/src';
+import type { CreateTaskBody, Task, UpdateTaskBody } from '@/packages/api/src';
 import { useNotificationsStore } from '@/utils/notification';
 import { useQueryClient } from '@tanstack/vue-query';
 
@@ -23,11 +23,21 @@ export const useTasksStore = defineStore('tasks', () => {
                 'Task updated successfully',
                 'Failed to update task'
             );
-            queryClient.invalidateQueries({ queryKey: ['tasks'] });
-            if (result && taskBody.relationship) {
-                void queryClient.invalidateQueries({
-                    queryKey: ['taskRelationships', organizationId],
-                });
+            if (result) {
+                const queryKey = ['tasks', organizationId];
+                await queryClient.cancelQueries({ queryKey });
+                queryClient.setQueryData<{ data: Task[] }>(queryKey, (previous) =>
+                    previous && {
+                        ...previous,
+                        data: previous.data.map((task) => task.id === taskId ? result.data : task),
+                    }
+                );
+                void queryClient.invalidateQueries({ queryKey });
+                if (taskBody.relationship) {
+                    void queryClient.invalidateQueries({
+                        queryKey: ['taskRelationships', organizationId],
+                    });
+                }
             }
             if (result && taskBody.project_id) {
                 for (const key of ['projects', 'timeEntries', 'taskHistory', 'goals']) {

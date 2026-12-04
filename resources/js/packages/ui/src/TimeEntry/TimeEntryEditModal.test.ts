@@ -5,7 +5,10 @@ import TimeEntryEditModal from './TimeEntryEditModal.vue';
 
 const mocks = vi.hoisted(() => ({ updateTask: vi.fn(), allowed: true }));
 vi.mock('@/utils/useTasks', () => ({ useTasksStore: () => mocks }));
-vi.mock('@/utils/permissions', () => ({ canUpdateTasks: () => mocks.allowed }));
+vi.mock('@/utils/permissions', () => ({
+    canUpdateTasks: () => mocks.allowed,
+    canUpdateAllTasks: () => false,
+}));
 
 const task = { id: 'task-1', project_id: 'project-1', name: 'First task', is_done: false } as Task;
 const entry = {
@@ -156,6 +159,17 @@ describe('time entry task status', () => {
         expect(state.taskStatus).toBe('active');
         expect(save).not.toHaveBeenCalled();
         expect(mocks.updateTask).not.toHaveBeenCalled();
+    });
+
+    it('preserves a time entry draft when its record refreshes while editing a linked task', async () => {
+        const { wrapper, state, save } = setup();
+        await wrapper.setProps({ editLinkedTask: true });
+        state.editableTimeEntry.description = 'Unsaved description';
+        await wrapper.get('[aria-label="Edit task"]').trigger('click');
+        expect(wrapper.getComponent({ name: 'TaskEditModal' }).props('task')).toEqual(task);
+        await wrapper.setProps({ timeEntry: { ...entry, description: 'Refreshed description' } });
+        expect(state.editableTimeEntry.description).toBe('Unsaved description');
+        expect(save).not.toHaveBeenCalled();
     });
 
     it.each(['no task', 'no permission', 'break'])('hides task status for %s', async (reason) => {

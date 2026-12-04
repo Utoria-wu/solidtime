@@ -333,7 +333,8 @@ async function handleDeleteTimeEntry() {
         :clients="clients"
         :currency="currency"
         :organization-billable-rate="organizationBillableRate"
-        :can-create-project="canCreateProject" />
+        :can-create-project="canCreateProject"
+        :edit-linked-task="!isReport" />
 </template>
 
 <style scoped></style>

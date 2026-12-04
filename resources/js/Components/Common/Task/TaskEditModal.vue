@@ -1,22 +1,33 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import type { Task } from '@/packages/api/src';
+import { computed, inject, ref, watch, type ComputedRef } from 'vue';
+import type { Organization, Task } from '@/packages/api/src';
 import DialogModal from '@/packages/ui/src/DialogModal.vue';
 import PrimaryButton from '@/packages/ui/src/Buttons/PrimaryButton.vue';
 import SecondaryButton from '@/packages/ui/src/Buttons/SecondaryButton.vue';
+import { formatHumanReadableDuration } from '@/packages/ui/src/utils/time';
 import { canCreateTasks } from '@/utils/permissions';
 import { useTasksStore } from '@/utils/useTasks';
 import TaskFormFields, { type TaskFormValues } from './TaskFormFields.vue';
 import TaskLinkDialog from './TaskLinkDialog.vue';
 
-const props = defineProps<{ task: Task; readOnlyProject?: boolean; openLinkField?: boolean }>();
+const props = defineProps<{ task: Task; readOnlyProject?: boolean }>();
 const show = defineModel<boolean>('show', { default: false });
+const organization = inject<ComputedRef<Organization>>('organization');
 const { updateTask } = useTasksStore();
 const saving = ref(false);
 const managingLinks = ref(false);
 const projectMode = computed(() =>
     !props.readOnlyProject && canCreateTasks() ? 'move' : 'readonly'
 );
+const progress = computed(() => {
+    const { spent_time: spent, estimated_time: estimate } = props.task;
+    const intervalFormat = organization?.value?.interval_format;
+    const numberFormat = organization?.value?.number_format;
+    const tracked = formatHumanReadableDuration(spent, intervalFormat, numberFormat);
+    if (!estimate) return `${tracked} tracked`;
+    const percentage = ((spent / estimate) * 100).toFixed(1);
+    return `${percentage}% of ${formatHumanReadableDuration(estimate, intervalFormat, numberFormat)}`;
+});
 
 function valuesFromTask(): TaskFormValues {
     return {
@@ -27,7 +38,7 @@ function valuesFromTask(): TaskFormValues {
         categoryId: props.task.category_id ?? null,
         stage: props.task.stage ?? '',
         notes: props.task.markdown_notes ?? null,
-        relationship: props.openLinkField ? { related_task_id: null, kind: 'fixes' } : null,
+        relationship: null,
     };
 }
 
@@ -94,6 +105,12 @@ async function submit() {
             <TaskLinkDialog v-if="managingLinks" v-model:show="managingLinks" :task="task" />
         </template>
         <template #footer>
+            <span
+                v-if="readOnlyProject"
+                class="me-auto min-w-0 truncate self-center pr-2 text-xs text-text-secondary"
+                :title="progress">
+                {{ progress }}
+            </span>
             <SecondaryButton @click="show = false">Cancel</SecondaryButton>
             <PrimaryButton
                 class="ms-3"

@@ -7,7 +7,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import PrimaryButton from '@/packages/ui/src/Buttons/PrimaryButton.vue';
 import TimeTrackerProjectTaskDropdown from '@/packages/ui/src/TimeTracker/TimeTrackerProjectTaskDropdown.vue';
 import { Field, FieldLabel } from '../field';
-import { TagIcon } from '@heroicons/vue/20/solid';
+import { PencilSquareIcon, TagIcon } from '@heroicons/vue/20/solid';
 import { getLocalizedDayJs } from '@/packages/ui/src/utils/time';
 import type {
     CreateClientBody,
@@ -29,7 +29,8 @@ import type { Tag, Task } from '@/packages/api/src';
 import TimePickerSimple from '@/packages/ui/src/Input/TimePickerSimple.vue';
 import { useBreaksEnabled } from '@/packages/ui/src/utils/useBreaksEnabled';
 import { useTasksStore } from '@/utils/useTasks';
-import { canUpdateTasks } from '@/utils/permissions';
+import { canUpdateAllTasks, canUpdateTasks } from '@/utils/permissions';
+import TaskEditModal from '@/Components/Common/Task/TaskEditModal.vue';
 
 // Breaks may have been disabled after this entry was created, so an existing break can still be
 // edited (and converted back), but a work entry may only offer the break option when enabled.
@@ -57,26 +58,21 @@ const props = defineProps<{
     currency: string;
     organizationBillableRate: number | null;
     canCreateProject: boolean;
+    editLinkedTask?: boolean;
 }>();
 
 const description = ref<HTMLInputElement | null>(null);
-
-watch(show, (value) => {
-    if (value) {
-        editableTimeEntry.value = props.timeEntry ? { ...props.timeEntry } : null;
-        nextTick(() => {
-            description.value?.focus();
-        });
-    }
-});
-
 const editableTimeEntry = ref<TimeEntry | null>(null);
+const editingTask = ref(false);
 const selectedTask = computed(() =>
     props.tasks.find(
         (task) =>
             task.id === editableTimeEntry.value?.task_id &&
             task.project_id === editableTimeEntry.value?.project_id
     )
+);
+const canEditLinkedTask = computed(
+    () => props.editLinkedTask && (canUpdateTasks() || canUpdateAllTasks())
 );
 watch(
     [show, () => props.timeEntry?.id, () => selectedTask.value?.id],
@@ -95,10 +91,15 @@ watch(
 const { locked: billableRatesLocked } = useBillableRatesLock();
 
 watch(
-    [() => props.timeEntry, show],
-    ([newTimeEntry]) => {
-        if (newTimeEntry) {
-            editableTimeEntry.value = { ...newTimeEntry, tags: [...newTimeEntry.tags] };
+    [show, () => props.timeEntry?.id],
+    ([open]) => {
+        editingTask.value = false;
+        const entry = props.timeEntry;
+        editableTimeEntry.value = open && entry ? { ...entry, tags: [...entry.tags] } : null;
+        if (editableTimeEntry.value) {
+            nextTick(() => {
+                description.value?.focus();
+            });
         }
     },
     { immediate: true }
@@ -297,22 +298,37 @@ const typeProxy = computed({
                         </Select>
                     </div>
                 </div>
-                <Field v-if="selectedTask && !isBreak && canUpdateTasks()" class="sm:max-w-48">
-                    <FieldLabel>Task status</FieldLabel>
-                    <Select
-                        v-model="taskStatus"
+                <div
+                    v-if="selectedTask && !isBreak && (canUpdateTasks() || canEditLinkedTask)"
+                    class="flex items-end gap-1">
+                    <Field v-if="canUpdateTasks()" class="w-full sm:max-w-48">
+                        <FieldLabel>Task status</FieldLabel>
+                        <Select
+                            v-model="taskStatus"
+                            :disabled="saving || deleting"
+                            @update:model-value="taskStatusChanged = true">
+                            <SelectTrigger aria-label="Task status">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="active">Active</SelectItem>
+                                <SelectItem value="done">Done</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </Field>
+                    <Button
+                        v-if="canEditLinkedTask"
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Edit task"
+                        aria-haspopup="dialog"
+                        title="Edit task"
                         :disabled="saving || deleting"
-                        @update:model-value="taskStatusChanged = true">
-                        <SelectTrigger aria-label="Task status">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="active">Active</SelectItem>
-                            <SelectItem value="done">Done</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </Field>
-                <slot v-if="selectedTask && !isBreak" name="task-details" :task="selectedTask" />
+                        @click="editingTask = true">
+                        <PencilSquareIcon aria-hidden="true" />
+                    </Button>
+                </div>
                 <div class="grid grid-cols-2 sm:grid-cols-5 gap-4 pt-4">
                     <Field class="col-span-2 sm:col-span-3">
                         <FieldLabel>Duration</FieldLabel>
@@ -369,6 +385,12 @@ const typeProxy = computed({
             </div>
         </template>
     </DialogModal>
+    <TaskEditModal
+        v-if="show && editingTask && selectedTask && !isBreak && canEditLinkedTask"
+        :key="selectedTask.id"
+        v-model:show="editingTask"
+        :task="selectedTask"
+        read-only-project />
 </template>
 
 <style scoped></style>
