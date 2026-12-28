@@ -146,10 +146,14 @@ const { t } = useInterfaceLanguage();
                 </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-                <AlertDialogCancel>{{ t('Cancel') }}</AlertDialogCancel>
+                <AlertDialogCancel
+                    class="border-zinc-300 bg-zinc-100 text-zinc-800 hover:bg-zinc-200 focus-visible:ring-zinc-500 focus-visible:ring-offset-2 focus-visible:ring-offset-default-background dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700 dark:focus-visible:ring-zinc-400">
+                    {{ t('Cancel') }}
+                </AlertDialogCancel>
                 <Button
                     type="button"
                     variant="destructive"
+                    class="bg-red-600 text-white hover:bg-red-700 active:bg-red-800 focus-visible:ring-red-600 focus-visible:ring-offset-2 focus-visible:ring-offset-default-background dark:bg-red-600 dark:hover:bg-red-700 dark:focus-visible:ring-red-400"
                     :disabled="deleting"
                     @click="confirmDelete">
                     {{ t('Delete permanently') }}
