@@ -99,11 +99,25 @@ test('test that creating and deleting a new task in a new project works', async 
     await expect(page.getByTestId('task_table')).toContainText(newTaskName);
 
     const taskMoreButton = page.locator("[aria-label='Actions for Task " + newTaskName + "']");
-    taskMoreButton.click();
+    await taskMoreButton.click();
     const taskDeleteButton = page.locator("[aria-label='Delete Task " + newTaskName + "']");
 
+    await taskDeleteButton.click();
+    const taskDialog = page.getByRole('alertdialog', { name: 'Permanently delete task?' });
+    await expect(taskDialog).toContainText(newTaskName);
+    const cancel = taskDialog.getByRole('button', { name: 'Cancel' });
+    await expect(cancel).toBeFocused();
+    await cancel.click();
+    await expect(taskDialog).toBeHidden();
+    await expect(taskMoreButton).toBeVisible();
+    await taskMoreButton.click();
+    await taskDeleteButton.click();
+    await page.keyboard.press('Escape');
+    await expect(taskDialog).toBeHidden();
+    await taskMoreButton.click();
+    await taskDeleteButton.click();
     await Promise.all([
-        taskDeleteButton.click(),
+        taskDialog.getByRole('button', { name: 'Delete permanently' }).click(),
         page.waitForResponse(
             async (response) =>
                 response.url().includes('/tasks') &&

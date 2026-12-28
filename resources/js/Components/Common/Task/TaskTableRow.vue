@@ -4,6 +4,7 @@ import type { TaskCategory } from '@/utils/useTaskHistory';
 import type { Task } from '@/packages/api/src';
 import { PlayIcon, StopIcon } from '@heroicons/vue/20/solid';
 import { useTasksStore } from '@/utils/useTasks';
+import PermanentDeleteDialog from '@/Components/Common/PermanentDeleteDialog.vue';
 import TaskMoreOptionsDropdown from '@/Components/Common/Task/TaskMoreOptionsDropdown.vue';
 import TableRow from '@/Components/TableRow.vue';
 import { canDeleteTasks, canUpdateTasks } from '@/utils/permissions';
@@ -182,8 +183,19 @@ function toggleCanceled() {
     });
 }
 
-function deleteTask() {
-    useTasksStore().deleteTask(props.task.id);
+const showDeleteDialog = ref(false);
+
+async function confirmDelete() {
+    if (!showDeleteDialog.value || saving.value || !canDeleteTasks()) return;
+    showDeleteDialog.value = false;
+    saving.value = true;
+    try {
+        await useTasksStore().deleteTask(props.task.id);
+    } catch {
+        // The tasks store already displays the server's error notification.
+    } finally {
+        saving.value = false;
+    }
 }
 
 function markTaskAsDone() {
@@ -378,10 +390,16 @@ watch(
                     @cancel="toggleCanceled"
                     @edit="showTaskEditModal = true"
                     @link="emit('linkTask')"
-                    @delete="deleteTask"></TaskMoreOptionsDropdown>
+                    @delete="showDeleteDialog = true"></TaskMoreOptionsDropdown>
             </div>
         </div>
         <slot name="timeline" />
+        <PermanentDeleteDialog
+            v-model:open="showDeleteDialog"
+            kind="task"
+            :name="task.name"
+            :busy="saving"
+            @confirm="confirmDelete" />
         <TaskEditModal v-model:show="showTaskEditModal" :task="task"></TaskEditModal>
         <DialogModal
             :show="directCompletionOpen || completionTimerId !== null"

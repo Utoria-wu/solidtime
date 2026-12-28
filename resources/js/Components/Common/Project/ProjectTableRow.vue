@@ -20,16 +20,7 @@ import { useTasksQuery } from '@/utils/useTasksQuery';
 import { useProjectsStore } from '@/utils/useProjects';
 import TableRow from '@/Components/TableRow.vue';
 import ProjectEditModal from '@/Components/Common/Project/ProjectEditModal.vue';
-import { Button } from '@/packages/ui/src/Buttons';
-import {
-    AlertDialog,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/Components/ui/alert-dialog';
+import PermanentDeleteDialog from '@/Components/Common/PermanentDeleteDialog.vue';
 import UpgradeLockedBadge from '@/packages/ui/src/UpgradeLockedBadge.vue';
 import { formatCents } from '@/packages/ui/src/utils/money';
 import { getOrganizationCurrencyString } from '@/utils/money';
@@ -127,40 +118,12 @@ const { t } = useInterfaceLanguage();
     <ProjectEditModal
         v-model:show="showEditProjectModal"
         :original-project="project"></ProjectEditModal>
-    <AlertDialog v-model:open="showDeleteDialog">
-        <AlertDialogContent>
-            <AlertDialogHeader>
-                <AlertDialogTitle>{{ t('Permanently delete project?') }}</AlertDialogTitle>
-                <AlertDialogDescription class="text-text-secondary">
-                    <strong class="mb-2 block text-text-primary [overflow-wrap:anywhere]">{{
-                        project.name
-                    }}</strong>
-                    {{
-                        t(
-                            'This removes the project, its memberships and tag links. This cannot be undone.'
-                        )
-                    }}
-                    <span class="mt-2 block">
-                        {{ t('Projects with tasks or time entries cannot be deleted.') }}
-                    </span>
-                </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-                <AlertDialogCancel
-                    class="border-zinc-300 bg-zinc-100 text-zinc-800 hover:bg-zinc-200 focus-visible:ring-zinc-500 focus-visible:ring-offset-2 focus-visible:ring-offset-default-background dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700 dark:focus-visible:ring-zinc-400">
-                    {{ t('Cancel') }}
-                </AlertDialogCancel>
-                <Button
-                    type="button"
-                    variant="destructive"
-                    class="bg-red-600 text-white hover:bg-red-700 active:bg-red-800 focus-visible:ring-red-600 focus-visible:ring-offset-2 focus-visible:ring-offset-default-background dark:bg-red-600 dark:hover:bg-red-700 dark:focus-visible:ring-red-400"
-                    :disabled="deleting"
-                    @click="confirmDelete">
-                    {{ t('Delete permanently') }}
-                </Button>
-            </AlertDialogFooter>
-        </AlertDialogContent>
-    </AlertDialog>
+    <PermanentDeleteDialog
+        v-model:open="showDeleteDialog"
+        kind="project"
+        :name="project.name"
+        :busy="deleting"
+        @confirm="confirmDelete" />
     <ContextMenu>
         <ContextMenuTrigger as-child>
             <TableRow :href="route('projects.show', { project: project.id })">

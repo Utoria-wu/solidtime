@@ -28,6 +28,10 @@ const zhCN: Record<string, string> = {
     'This removes the project, its memberships and tag links. This cannot be undone.':
         '项目及其成员关系、标签关联将被永久删除。此操作无法撤销。',
     'Projects with tasks or time entries cannot be deleted.': '有关联任务或工时记录的项目无法删除。',
+    'Permanently delete task?': '确定要永久删除这个任务吗？',
+    'This deletes the task, its history, timer sessions and task links. This cannot be undone.':
+        '任务及其历史记录、计时会话和任务关联将被永久删除。此操作无法撤销。',
+    'Tasks with time entries cannot be deleted.': '有关联工时记录的任务无法删除。',
     Cancel: '取消',
     'Delete permanently': '永久删除',
     List: '列表',
