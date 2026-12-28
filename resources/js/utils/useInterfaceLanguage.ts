@@ -24,6 +24,12 @@ const zhCN: Record<string, string> = {
     'Profile Settings': '个人设置',
     'Interface language': '界面语言',
     'Create Project': '新建项目',
+    'Permanently delete project?': '确定要永久删除这个项目吗？',
+    'This removes the project, its memberships and tag links. This cannot be undone.':
+        '项目及其成员关系、标签关联将被永久删除。此操作无法撤销。',
+    'Projects with tasks or time entries cannot be deleted.': '有关联任务或工时记录的项目无法删除。',
+    Cancel: '取消',
+    'Delete permanently': '永久删除',
     List: '列表',
     Schedule: '排期',
     'Search projects': '搜索项目',

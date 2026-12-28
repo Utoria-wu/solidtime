@@ -116,11 +116,14 @@ test('test that creating and deleting a new task in a new project works', async 
     await goToProjectsOverview(page);
 
     const moreButton = page.locator("[aria-label='Actions for Project " + newProjectName + "']");
-    moreButton.click();
+    await moreButton.click();
     const deleteButton = page.locator("[aria-label='Delete Project " + newProjectName + "']");
+    await deleteButton.click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText(newProjectName);
 
     await Promise.all([
-        deleteButton.click(),
+        dialog.getByRole('button', { name: 'Delete permanently' }).click(),
         page.waitForResponse(
             async (response) =>
                 response.url().includes('/projects') &&

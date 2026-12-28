@@ -43,9 +43,19 @@ test('test that creating and deleting a new project via the modal works', async 
     const moreButton = page.locator("[aria-label='Actions for Project " + newProjectName + "']");
     await moreButton.click();
     const deleteButton = page.locator("[aria-label='Delete Project " + newProjectName + "']");
+    await deleteButton.click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText(newProjectName);
+    const cancel = dialog.getByRole('button', { name: 'Cancel' });
+    await expect(cancel).toBeFocused();
+    await cancel.click();
+    await expect(dialog).toBeHidden();
+    await expect(moreButton).toBeVisible();
+    await moreButton.click();
+    await deleteButton.click();
 
     await Promise.all([
-        deleteButton.click(),
+        dialog.getByRole('button', { name: 'Delete permanently' }).click(),
         page.waitForResponse(
             async (response) =>
                 response.url().includes('/projects') &&
@@ -1026,15 +1036,23 @@ test('test that project context menu archive archives the project', async ({ pag
     await expect(row).toContainText('Archived');
 });
 
-test('test that project context menu delete deletes the project', async ({ page, ctx }) => {
+test('archived project context menu requires confirmation before deletion', async ({ page, ctx }) => {
     const projectName = 'CtxDeleteProject ' + Math.floor(1 + Math.random() * 10000);
-    await createProjectViaApi(ctx, { name: projectName });
+    const project = await createProjectViaApi(ctx, { name: projectName });
+    await archiveProjectViaApi(ctx, project);
     await goToProjectsOverview(page);
 
     const row = page.getByRole('row').filter({ hasText: projectName }).first();
     await expect(row).toBeVisible();
     await row.click({ button: 'right' });
     await expect(page.getByRole('menu')).toBeVisible();
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText(projectName);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await row.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
     await Promise.all([
         page.waitForResponse(
             (response) =>
@@ -1042,7 +1060,7 @@ test('test that project context menu delete deletes the project', async ({ page,
                 response.request().method() === 'DELETE' &&
                 response.status() === 204
         ),
-        page.getByRole('menuitem', { name: 'Delete' }).click(),
+        dialog.getByRole('button', { name: 'Delete permanently' }).click(),
     ]);
     await expect(page.getByTestId('project_table')).not.toContainText(projectName);
 });

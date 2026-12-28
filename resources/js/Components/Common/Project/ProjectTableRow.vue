@@ -20,6 +20,16 @@ import { useTasksQuery } from '@/utils/useTasksQuery';
 import { useProjectsStore } from '@/utils/useProjects';
 import TableRow from '@/Components/TableRow.vue';
 import ProjectEditModal from '@/Components/Common/Project/ProjectEditModal.vue';
+import { Button } from '@/packages/ui/src/Buttons';
+import {
+    AlertDialog,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/Components/ui/alert-dialog';
 import UpgradeLockedBadge from '@/packages/ui/src/UpgradeLockedBadge.vue';
 import { formatCents } from '@/packages/ui/src/utils/money';
 import { getOrganizationCurrencyString } from '@/utils/money';
@@ -61,8 +71,24 @@ const projectTasks = computed(() => {
     return tasks.value.filter((task) => task.project_id === props.project.id);
 });
 
-function deleteProject() {
-    useProjectsStore().deleteProject(props.project.id);
+const showDeleteDialog = ref(false);
+const deleting = ref(false);
+
+function requestDelete() {
+    if (!deleting.value) showDeleteDialog.value = true;
+}
+
+async function confirmDelete() {
+    if (!showDeleteDialog.value || deleting.value || !canDeleteProjects()) return;
+    showDeleteDialog.value = false;
+    deleting.value = true;
+    try {
+        await useProjectsStore().deleteProject(props.project.id);
+    } catch {
+        // The projects store already displays the server's error notification.
+    } finally {
+        deleting.value = false;
+    }
 }
 
 function archiveProject() {
@@ -101,6 +127,36 @@ const { t } = useInterfaceLanguage();
     <ProjectEditModal
         v-model:show="showEditProjectModal"
         :original-project="project"></ProjectEditModal>
+    <AlertDialog v-model:open="showDeleteDialog">
+        <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>{{ t('Permanently delete project?') }}</AlertDialogTitle>
+                <AlertDialogDescription class="text-text-secondary">
+                    <strong class="mb-2 block text-text-primary [overflow-wrap:anywhere]">{{
+                        project.name
+                    }}</strong>
+                    {{
+                        t(
+                            'This removes the project, its memberships and tag links. This cannot be undone.'
+                        )
+                    }}
+                    <span class="mt-2 block">
+                        {{ t('Projects with tasks or time entries cannot be deleted.') }}
+                    </span>
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel>{{ t('Cancel') }}</AlertDialogCancel>
+                <Button
+                    type="button"
+                    variant="destructive"
+                    :disabled="deleting"
+                    @click="confirmDelete">
+                    {{ t('Delete permanently') }}
+                </Button>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+    </AlertDialog>
     <ContextMenu>
         <ContextMenuTrigger as-child>
             <TableRow :href="route('projects.show', { project: project.id })">
@@ -218,7 +274,7 @@ const { t } = useInterfaceLanguage();
                         :project="project"
                         @edit="showEditProjectModal = true"
                         @archive="archiveProject"
-                        @delete="deleteProject"></ProjectMoreOptionsDropdown>
+                        @delete="requestDelete"></ProjectMoreOptionsDropdown>
                 </div>
             </TableRow>
         </ContextMenuTrigger>
@@ -241,7 +297,7 @@ const { t } = useInterfaceLanguage();
             <ContextMenuItem
                 v-if="canDeleteProjects()"
                 class="space-x-3 text-destructive"
-                @select="deleteProject()">
+                @select="requestDelete">
                 <TrashIcon class="w-4 h-4 text-icon-default" />
                 <span>Delete</span>
             </ContextMenuItem>
